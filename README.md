@@ -28,6 +28,8 @@ interpolator.parse(replaceThis, data); // Welcome back, Dan!
 
 - `aliases`: Array of aliases (see [Aliases](#Aliases))
 
+- `camelCaseKeys`: Camel-case each path segment with [`camelcase-keys`](https://github.com/sindresorhus/camelcase-keys) before lookup. Use this when the interpolation string still names snake_case keys and `data` is already camelCase.
+
 ```js
 // Example
 const interpolator = new Interpolator({
@@ -41,6 +43,16 @@ const interpolator = new Interpolator({
 
 interpolator.parse("My name is {firstName}!", { name: { first: "dan" } });
 // My name is dan!
+
+const snakeCaseInterpolator = new Interpolator({
+  camelCaseKeys: true
+});
+
+snakeCaseInterpolator.parse("Hi {first_name}, you live in {home_address.city_name}.", {
+  firstName: "Dan",
+  homeAddress: { cityName: "New York" }
+});
+// Hi Dan, you live in New York.
 ```
 
 ### Alternative Text

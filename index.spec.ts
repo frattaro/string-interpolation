@@ -200,3 +200,72 @@ describe("Parser", () => {
     expect(interpolated).toBe("2015 World Series Winner: Royals");
   });
 });
+
+describe("camelCaseKeys", () => {
+  it("leaves snake_case paths unchanged by default", () => {
+    const interpolator = new Interpolator();
+    const interpolated = interpolator.parse("Hi {first_name}", {
+      first_name: "snake",
+      firstName: "camel"
+    });
+    expect(interpolated).toBe("Hi snake");
+  });
+
+  it("camel-cases each path segment before lookup", () => {
+    const interpolator = new Interpolator({ camelCaseKeyPaths: true });
+    const interpolated = interpolator.parse(
+      "Hi {first_name}, you live in {home_address.city_name}.",
+      {
+        firstName: "Dan",
+        homeAddress: { cityName: "New York" }
+      }
+    );
+    expect(interpolated).toBe("Hi Dan, you live in New York.");
+  });
+
+  it("reads the camelCase key when both casings are present", () => {
+    const interpolator = new Interpolator({ camelCaseKeyPaths: true });
+    const interpolated = interpolator.parse("{first_name}", {
+      first_name: "snake",
+      firstName: "camel"
+    });
+    expect(interpolated).toBe("camel");
+  });
+
+  it("keeps array indexes and already camelCase keys", () => {
+    const interpolator = new Interpolator({ camelCaseKeyPaths: true });
+    const interpolated = interpolator.parse(
+      "{firstName} plays for {team_list[0].team_name}",
+      {
+        firstName: "Dan",
+        teamList: [{ teamName: "Royals" }]
+      }
+    );
+    expect(interpolated).toBe("Dan plays for Royals");
+  });
+
+  it("camel-cases alias refs and matches alias keys as written", () => {
+    const interpolator = new Interpolator({
+      camelCaseKeyPaths: true,
+      aliases: [
+        {
+          key: "city_name",
+          ref: "home_address.city_name"
+        }
+      ]
+    });
+    const interpolated = interpolator.parse("{city_name}", {
+      homeAddress: { cityName: "New York" },
+      cityName: "Nope"
+    });
+    expect(interpolated).toBe("New York");
+  });
+
+  it("still uses alternative text when the camelCase key is missing", () => {
+    const interpolator = new Interpolator({ camelCaseKeyPaths: true });
+    const interpolated = interpolator.parse("Hi {missing_name:there}", {
+      firstName: "Dan"
+    });
+    expect(interpolated).toBe("Hi there");
+  });
+});

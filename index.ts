@@ -1,4 +1,5 @@
-import { get } from "lodash-es";
+import camelcaseKeys from "camelcase-keys";
+import { get, toPath } from "lodash-es";
 
 export type Alias = {
   key: string;
@@ -13,6 +14,7 @@ export type Modifier = {
 export type Options = {
   aliases?: Alias[];
   modifiers?: Modifier[];
+  camelCaseKeyPaths?: boolean;
 };
 
 type Rule = {
@@ -142,12 +144,12 @@ export class Interpolator {
   applyData(key: string, data: Record<string, unknown>) {
     const alias = this.getFromAlias(key);
     if (alias) {
-      const value = get(data, alias.ref);
+      const value = lookup(data, alias.ref, this.options.camelCaseKeyPaths);
       if (value) {
         return value;
       }
     }
-    return get(data, key);
+    return lookup(data, key, this.options.camelCaseKeyPaths);
   }
 
   getModifier(key: string) {
@@ -171,4 +173,26 @@ export class Interpolator {
     this.aliases = this.aliases.filter((alias) => alias.key !== key);
     return this;
   }
+}
+
+function camelCaseKey(key: string) {
+  const [transformed] = Object.keys(camelcaseKeys({ [key]: true }));
+  return transformed ?? key;
+}
+
+function lookup(
+  data: Record<string, unknown>,
+  path: string,
+  camelCaseKeys: boolean | undefined
+) {
+  if (!camelCaseKeys) {
+    return get(data, path);
+  }
+
+  // camelcase-keys splits on ".", so each lodash path segment is converted
+  // on its own: user_profile.first_name -> userProfile.firstName.
+  return get(
+    data,
+    toPath(path).map((segment) => camelCaseKey(segment))
+  );
 }
