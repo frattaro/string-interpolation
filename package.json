@@ -1,6 +1,6 @@
 {
   "name": "string-interpolation-ts",
-  "version": "4.0.1",
+  "version": "4.1.0",
   "description": "Dynamic string manipulation in typescript",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
